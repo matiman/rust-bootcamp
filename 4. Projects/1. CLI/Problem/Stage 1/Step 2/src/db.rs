@@ -1,6 +1,8 @@
-use anyhow::Result;
-
+use anyhow::{Result,Context};
+use serde::{Deserialize, Serialize};
 use crate::models::{DBState, Epic, Story, Status};
+use std::fs;
+
 
 trait Database {
     fn read_db(&self) -> Result<DBState>;
@@ -13,11 +15,26 @@ struct JSONFileDatabase {
 
 impl Database for JSONFileDatabase {
     fn read_db(&self) -> Result<DBState> {
-        todo!() // read the content's of self.file_path and deserialize it using serde
+        // read the content's of self.file_path and deserialize it using serde
+        let contents = fs::read_to_string(&self.file_path)
+            .context("Failed to read database file")?;
+        
+        let db_state: DBState = serde_json::from_str(&contents)
+            .context("Failed to deserialize database")?;
+        
+        Ok(db_state)
+
     }
 
     fn write_db(&self, db_state: &DBState) -> Result<()> {
-        todo!() // serialize db_state to json and store it in self.file_path
+        // serialize db_state to json and store it in self.file_path
+        let json = serde_json::to_string_pretty(db_state)
+            .context("Failed to serialize database")?;
+        
+        fs::write(&self.file_path, json)
+            .context("Failed to write database file")?;
+        
+        Ok(())
     }
 }
 
